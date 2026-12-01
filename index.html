@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Grimoire Orga GN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    .safe-bottom { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans safe-bottom">
+
+  <!-- En-tête fixe -->
+  <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <span id="syncLabel" class="text-xs text-slate-400 uppercase tracking-wider">Mode Démo Local</span>
+        </div>
+        <select id="eventSelect" onchange="changeEvent(this.value)"
+          class="mt-1 w-full bg-slate-800 text-amber-300 font-semibold text-sm rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none">
+        </select>
+      </div>
+      <button onclick="syncData()" class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 active:bg-slate-700" title="Actualiser">
+        🔄
+      </button>
+      <button onclick="toggleModal('configModal')" class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 active:bg-slate-700" title="Configuration">
+        ⚙️
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="max-w-lg mx-auto px-4 pt-4">
+
+    <!-- ONGLET TIMELINE -->
+    <section id="tab-timeline" class="space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-bold text-amber-400">Chronologie du GN</h2>
+        <button onclick="toggleForm('formTimeline')" class="bg-amber-500 text-slate-950 font-bold text-sm px-3 py-1.5 rounded-lg">+ Séquence</button>
+      </div>
+
+      <form id="formTimeline" onsubmit="submitTimeline(event)" class="hidden bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="tlHeure" required placeholder="Heure (ex: Sam 21:30)" class="bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+          <input id="tlLieu" placeholder="Lieu (ex: Taverne)" class="bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        </div>
+        <input id="tlTitre" required placeholder="Événement / Intrigue" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        <input id="tlResp" placeholder="Orga / PNJ responsable" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        <button type="submit" class="w-full bg-amber-500 text-slate-950 font-bold py-2 rounded-lg text-sm">Ajouter à la timeline</button>
+      </form>
+
+      <div id="timelineList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ONGLET TODOS -->
+    <section id="tab-todos" class="hidden space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-bold text-amber-400">To-Do Orga</h2>
+        <button onclick="toggleForm('formTodo')" class="bg-amber-500 text-slate-950 font-bold text-sm px-3 py-1.5 rounded-lg">+ Tâche</button>
+      </div>
+
+      <div id="todoFilterBar" class="flex gap-1.5 overflow-x-auto pb-1 text-xs"></div>
+
+      <form id="formTodo" onsubmit="submitTodo(event)" class="hidden bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <select id="tdCat" class="bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700">
+            <option>Logistique</option>
+            <option>Scénario</option>
+            <option>PNJ & Costumes</option>
+            <option>Cuisine</option>
+            <option>Sécurité</option>
+          </select>
+          <input id="tdAssigne" placeholder="Assigné à..." class="bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        </div>
+        <input id="tdTache" required placeholder="Description de la tâche..." class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        <button type="submit" class="w-full bg-amber-500 text-slate-950 font-bold py-2 rounded-lg text-sm">Enregistrer la tâche</button>
+      </form>
+
+      <div id="todoList" class="space-y-2"></div>
+    </section>
+
+    <!-- ONGLET REX -->
+    <section id="tab-rex" class="hidden space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-bold text-amber-400">Retours d'Expérience (REX)</h2>
+        <button onclick="toggleForm('formRex')" class="bg-amber-500 text-slate-950 font-bold text-sm px-3 py-1.5 rounded-lg">+ Note à chaud</button>
+      </div>
+
+      <div id="rexFilterBar" class="flex gap-1.5 overflow-x-auto pb-1 text-xs"></div>
+
+      <form id="formRex" onsubmit="submitRex(event)" class="hidden bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <select id="rxCat" class="bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700">
+            <option>Scénario</option>
+            <option>Logistique</option>
+            <option>PNJ & Costumes</option>
+            <option>Règles & Jeu</option>
+            <option>Cuisine</option>
+            <option>Sécurité</option>
+          </select>
+          <select id="rxType" class="bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700">
+            <option value="À améliorer">⚠️ À améliorer</option>
+            <option value="Point fort">✅ Point fort</option>
+            <option value="Idée suite">💡 Idée suite</option>
+          </select>
+        </div>
+        <input id="rxAuteur" placeholder="Ton prénom / pseudo" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        <textarea id="rxComm" required rows="2" placeholder="Note ton observation pendant que c'est frais..." class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700"></textarea>
+        <button type="submit" class="w-full bg-amber-500 text-slate-950 font-bold py-2 rounded-lg text-sm">Envoyer au REX</button>
+      </form>
+
+      <div id="rexList" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal Configuration Google Sheet & Nouvel Événement -->
+  <div id="configModal" class="hidden fixed inset-0 z-30 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-amber-400">Connexion Google Sheet & GN</h3>
+        <button onclick="toggleModal('configModal')" class="text-slate-400 text-xl">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label class="text-xs text-slate-400">URL Web App Google Apps Script</label>
+        <input id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        <label class="text-xs text-slate-400">Code PIN Orga</label>
+        <input id="cfgPin" type="password" placeholder="1234" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        <button onclick="saveConfig()" class="w-full bg-amber-500 text-slate-950 font-bold py-2 rounded-lg text-sm">Sauvegarder & Synchroniser</button>
+      </div>
+      <hr class="border-slate-800" />
+      <form onsubmit="submitNewEvent(event)" class="space-y-2">
+        <label class="text-xs text-slate-400">Créer un nouvel événement GN</label>
+        <input id="newEvNom" required placeholder="Nom du GN (ex: Opus 2 - Printemps)" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm border border-slate-700" />
+        <button type="submit" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold py-2 rounded-lg text-sm border border-slate-700">+ Ajouter ce GN</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Navigation basse spécial mobile -->
+  <nav class="fixed bottom-0 inset-x-0 z-20 bg-slate-900/95 backdrop-blur border-t border-slate-800">
+    <div class="max-w-lg mx-auto grid grid-cols-3 text-center">
+      <button onclick="switchTab('timeline')" id="nav-timeline" class="py-3 text-amber-400 font-semibold text-xs flex flex-col items-center gap-1">
+        <span class="text-lg">⏳</span>Timeline
+      </button>
+      <button onclick="switchTab('todos')" id="nav-todos" class="py-3 text-slate-400 font-semibold text-xs flex flex-col items-center gap-1">
+        <span class="text-lg">☑️</span>To-Do
+      </button>
+      <button onclick="switchTab('rex')" id="nav-rex" class="py-3 text-slate-400 font-semibold text-xs flex flex-col items-center gap-1">
+        <span class="text-lg">📝</span>REX
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const DEMO_DATA = {
+      evenements: [{ id: "gn-demo", nom: "Chroniques d'Ébène - Opus 1", date: "2026-10-24" }],
+      timeline: [
+        { id: "tl-1", event_id: "gn-demo", heure: "Ven 20:30", titre: "Brief sécurité & entrée en jeu", lieu: "Cour centrale", responsable: "Tous", statut: "Fait" },
+        { id: "tl-2", event_id: "gn-demo", heure: "Ven 22:15", titre: "Embuscade des éclaireurs", lieu: "Sentier Sud", responsable: "Pôle PNJ", statut: "En cours" },
+        { id: "tl-3", event_id: "gn-demo", heure: "Sam 00:30", titre: "Rituel de la Lune Rousse", lieu: "Cercle de pierres", responsable: "Camille", statut: "À venir" }
+      ],
+      todos: [
+        { id: "td-1", event_id: "gn-demo", categorie: "Logistique", tache: "Remplir les jerricans d'eau au camp PNJ", assigne: "Marc", fait: false },
+        { id: "td-2", event_id: "gn-demo", categorie: "Scénario", tache: "Déposer la missive codée chez l'aubergiste", assigne: "Léa", fait: true }
+      ],
+      rex: [
+        { id: "rx-1", event_id: "gn-demo", date: "Ven 21:10", categorie: "Logistique", type: "À améliorer", auteur: "Marc", commentaire: "Prévoir 2 lampes supplémentaires au parking joueurs." },
+        { id: "rx-2", event_id: "gn-demo", date: "Ven 22:40", categorie: "PNJ & Costumes", type: "Point fort", auteur: "Camille", commentaire: "Maquillage phosphorescent super efficace de nuit." }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem("gn_cache")) || DEMO_DATA;
+    let currentEvent = localStorage.getItem("gn_current_event") || state.evenements[0]?.id;
+    let todoFilter = "Tous";
+    let rexFilter = "Tous";
+
+    function getConfig() {
+      return {
+        url: localStorage.getItem("gn_api_url") || "",
+        pin: localStorage.getItem("gn_api_pin") || ""
+      };
+    }
+
+    function saveCache() {
+      localStorage.setItem("gn_cache", JSON.stringify(state));
+    }
+
+    async function syncData() {
+      const { url, pin } = getConfig();
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncLabel");
+      if (!url) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+        label.textContent = "Mode Démo Local";
+        renderAll();
+        return;
+      }
+      label.textContent = "Synchronisation...";
+      try {
+        const res = await fetch(`${url}?pin=${encodeURIComponent(pin)}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        state = data;
+        if (!state.evenements.find(e => e.id === currentEvent)) {
+          currentEvent = state.evenements[0]?.id || "";
+        }
+        saveCache();
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+        label.textContent = "Connecté au Google Sheet";
+      } catch (err) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+        label.textContent = "Hors-ligne (Cache local)";
+      }
+      renderAll();
+    }
+
+    async function postAction(payload) {
+      saveCache();
+      renderAll();
+      const { url, pin } = getConfig();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: "POST",
+          body: JSON.stringify({ ...payload, pin })
+        });
+      } catch (e) {
+        console.warn("Action gardée en local, réseau indisponible.");
+      }
+    }
+
+    function renderAll() {
+      const sel = document.getElementById("eventSelect");
+      sel.innerHTML = state.evenements.map(ev =>
+        `<option value="${ev.id}" ${ev.id === currentEvent ? "selected" : ""}>${ev.nom}</option>`
+      ).join("");
+
+      renderTimeline();
+      renderTodos();
+      renderRex();
+    }
+
+    function renderTimeline() {
+      const items = state.timeline.filter(t => t.event_id === currentEvent);
+      const badgeColors = {
+        "À venir": "bg-slate-800 text-slate-300 border-slate-600",
+        "En cours": "bg-amber-500/20 text-amber-300 border-amber-500",
+        "Fait": "bg-emerald-500/15 text-emerald-400 border-emerald-700 opacity-60"
+      };
+      document.getElementById("timelineList").innerHTML = items.map(item => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="font-mono font-bold text-amber-400">${item.heure}</span>
+              <span class="text-slate-400">📍 ${item.lieu}</span>
+            </div>
+            <p class="font-semibold text-sm ${item.statut === 'Fait' ? 'line-through text-slate-400' : ''}">${item.titre}</p>
+            <p class="text-xs text-slate-400">Réf : ${item.responsable}</p>
+          </div>
+          <button onclick="cycleTimeline('${item.id}')"
+            class="shrink-0 text-xs font-semibold px-2.5 py-1.5 rounded-lg border ${badgeColors[item.statut] || badgeColors['À venir']}">
+            ${item.statut}
+          </button>
+        </div>
+      `).join("") || `<p class="text-sm text-slate-500 text-center py-6">Aucune séquence pour ce GN.</p>`;
+    }
+
+    function cycleTimeline(id) {
+      const order = ["À venir", "En cours", "Fait"];
+      const item = state.timeline.find(t => String(t.id) === String(id));
+      if (!item) return;
+      item.statut = order[(order.indexOf(item.statut) + 1) % order.length];
+      postAction({ action: "updateTimelineStatus", id: item.id, statut: item.statut });
+    }
+
+    function renderTodos() {
+      const cats = ["Tous", "Logistique", "Scénario", "PNJ & Costumes", "Cuisine", "Sécurité"];
+      document.getElementById("todoFilterBar").innerHTML = cats.map(c => `
+        <button onclick="todoFilter='${c}';renderTodos()"
+          class="px-3 py-1 rounded-full shrink-0 border ${todoFilter === c ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold' : 'bg-slate-900 text-slate-300 border-slate-800'}">
+          ${c}
+        </button>
+      `).join("");
+
+      const items = state.todos.filter(t => t.event_id === currentEvent && (todoFilter === "Tous" || t.categorie === todoFilter));
+      document.getElementById("todoList").innerHTML = items.map(t => {
+        const checked = t.fait === true || t.fait === "TRUE";
+        return `
+        <div onclick="toggleTodo('${t.id}')" class="cursor-pointer bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3 active:bg-slate-800">
+          <div class="w-6 h-6 rounded-md border flex items-center justify-center ${checked ? 'bg-emerald-500 border-emerald-500 text-slate-950 font-bold' : 'border-slate-600'}">
+            ${checked ? "✓" : ""}
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium ${checked ? 'line-through text-slate-500' : ''}">${t.tache}</p>
+            <p class="text-xs text-slate-400">${t.categorie} · 👤 ${t.assigne}</p>
+          </div>
+        </div>`;
+      }).join("") || `<p class="text-sm text-slate-500 text-center py-6">Aucune tâche dans cette catégorie.</p>`;
+    }
+
+    function toggleTodo(id) {
+      const item = state.todos.find(t => String(t.id) === String(id));
+      if (!item) return;
+      item.fait = !(item.fait === true || item.fait === "TRUE");
+      postAction({ action: "toggleTodo", id: item.id, fait: item.fait });
+    }
+
+    function renderRex() {
+      const cats = ["Tous", "Scénario", "Logistique", "PNJ & Costumes", "Règles & Jeu", "Cuisine", "Sécurité"];
+      document.getElementById("rexFilterBar").innerHTML = cats.map(c => `
+        <button onclick="rexFilter='${c}';renderRex()"
+          class="px-3 py-1 rounded-full shrink-0 border ${rexFilter === c ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold' : 'bg-slate-900 text-slate-300 border-slate-800'}">
+          ${c}
+        </button>
+      `).join("");
+
+      const items = state.rex.filter(r => r.event_id === currentEvent && (rexFilter === "Tous" || r.categorie === rexFilter)).slice().reverse();
+      document.getElementById("rexList").innerHTML = items.map(r => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+          <div class="flex justify-between items-center text-xs">
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-medium">${r.categorie}</span>
+            <span class="text-slate-400">${r.type} · ${r.date}</span>
+          </div>
+          <p class="text-sm text-slate-100">${r.commentaire}</p>
+          <p class="text-xs text-slate-500">Par ${r.auteur}</p>
+        </div>
+      `).join("") || `<p class="text-sm text-slate-500 text-center py-6">Aucun retour enregistré pour le moment.</p>`;
+    }
+
+    function submitTimeline(e) {
+      e.preventDefault();
+      const entry = {
+        id: "tl-" + Date.now(),
+        event_id: currentEvent,
+        heure: document.getElementById("tlHeure").value,
+        lieu: document.getElementById("tlLieu").value || "-",
+        titre: document.getElementById("tlTitre").value,
+        responsable: document.getElementById("tlResp").value || "-",
+        statut: "À venir"
+      };
+      state.timeline.push(entry);
+      e.target.reset();
+      toggleForm("formTimeline");
+      postAction({ action: "addTimeline", ...entry });
+    }
+
+    function submitTodo(e) {
+      e.preventDefault();
+      const entry = {
+        id: "td-" + Date.now(),
+        event_id: currentEvent,
+        categorie: document.getElementById("tdCat").value,
+        assigne: document.getElementById("tdAssigne").value || "-",
+        tache: document.getElementById("tdTache").value,
+        fait: false
+      };
+      state.todos.push(entry);
+      e.target.reset();
+      toggleForm("formTodo");
+      postAction({ action: "addTodo", ...entry });
+    }
+
+    function submitRex(e) {
+      e.preventDefault();
+      const now = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      const entry = {
+        id: "rx-" + Date.now(),
+        event_id: currentEvent,
+        date: now,
+        categorie: document.getElementById("rxCat").value,
+        type: document.getElementById("rxType").value,
+        auteur: document.getElementById("rxAuteur").value || "Orga",
+        commentaire: document.getElementById("rxComm").value
+      };
+      state.rex.push(entry);
+      document.getElementById("rxComm").value = "";
+      toggleForm("formRex");
+      postAction({ action: "addRex", ...entry });
+    }
+
+    function submitNewEvent(e) {
+      e.preventDefault();
+      const nom = document.getElementById("newEvNom").value;
+      const ev = { id: "gn-" + Date.now(), nom, date: "" };
+      state.evenements.push(ev);
+      currentEvent = ev.id;
+      localStorage.setItem("gn_current_event", currentEvent);
+      e.target.reset();
+      toggleModal("configModal");
+      postAction({ action: "addEvent", nom });
+    }
+
+    function changeEvent(id) {
+      currentEvent = id;
+      localStorage.setItem("gn_current_event", id);
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      ["timeline", "todos", "rex"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("nav-" + t);
+        btn.className = `py-3 font-semibold text-xs flex flex-col items-center gap-1 ${t === tab ? "text-amber-400" : "text-slate-400"}`;
+      });
+    }
+
+    function toggleForm(id) {
+      document.getElementById(id).classList.toggle("hidden");
+    }
+
+    function toggleModal(id) {
+      const m = document.getElementById(id);
+      m.classList.toggle("hidden");
+      if (!m.classList.contains("hidden")) {
+        document.getElementById("cfgUrl").value = localStorage.getItem("gn_api_url") || "";
+        document.getElementById("cfgPin").value = localStorage.getItem("gn_api_pin") || "";
+      }
+    }
+
+    function saveConfig() {
+      localStorage.setItem("gn_api_url", document.getElementById("cfgUrl").value.trim());
+      localStorage.setItem("gn_api_pin", document.getElementById("cfgPin").value.trim());
+      toggleModal("configModal");
+      syncData();
+    }
+
+    syncData();
+  </script>
+</body>
+</html>
